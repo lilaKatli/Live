@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' file:; connect-src 'none'; object-src 'none'; base-uri 'none';">
+    <script src="./mock-office.js"></script>
+    <title>НОРДВЕСТ Live</title>
+    <style>
+        :root {
+            --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --bg-base: #f4f4f5;
+            --bg-surface: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.9);
+            --text-primary: #111111;
+            --text-secondary: #666666;
+            --accent: #111111;
+            --accent-text: #ffffff;
+            --error: #d32f2f;
+            --error-bg: rgba(211, 47, 47, 0.1);
+            --success: #2e7d32;
+            --success-bg: rgba(46, 125, 50, 0.1);
+            --shadow: 0 8px 32px rgba(0, 0, 0, 0.06);
+            --radius: 24px;
+            --modal-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-base: #050505; /* Глубокий черный */
+                --bg-surface: rgba(255, 255, 255, 0.04);
+                --glass-border: rgba(255, 255, 255, 0.08);
+                --text-primary: #ffffff;
+                --text-secondary: #888888;
+                --accent: #ffffff;
+                --accent-text: #000000;
+                --error: #ff3333;
+                --error-bg: rgba(255, 51, 51, 0.1);
+                --success: #4caf50;
+                --success-bg: rgba(76, 175, 80, 0.1);
+                --shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+                --modal-bg: rgba(20, 20, 20, 0.95);
+            }
+        }
+
+        * { box-sizing: border-box; }
+        
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-base);
+            /* Едва заметный градиент, чтобы стекло "играло" */
+            background-image: radial-gradient(circle at 50% 0%, rgba(150, 150, 150, 0.08) 0%, transparent 50%);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.98) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        
+        @keyframes staggerSlide {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Вход */
+        #loginScreen {
+            width: 100%;
+            max-width: 380px;
+            padding: 40px;
+            background: var(--bg-surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: var(--shadow);
+            text-align: center;
+            animation: scaleIn 0.6s var(--spring) forwards;
+            margin: 20px;
+        }
+
+        h1 { margin: 0 0 12px 0; font-size: 1.6rem; font-weight: 600; letter-spacing: -0.5px; }
+        p { color: var(--text-secondary); margin-bottom: 32px; font-size: 0.95rem; }
+
+        input {
+            width: 100%;
+            padding: 16px;
+            border-radius: 16px;
+            border: 1px solid var(--glass-border);
+            background: rgba(150, 150, 150, 0.05);
+            color: var(--text-primary);
+            font-size: 1.2rem;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            font-weight: 600;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input:focus { border-color: var(--text-secondary); transform: scale(1.02); }
+        .hint { font-size: 0.75rem; color: var(--text-secondary); margin-top: 16px; display: block; letter-spacing: 1px;}
+
+        button {
+            width: 100%;
+            margin-top: 24px;
+            padding: 16px;
+            border-radius: 16px;
+            border: none;
+            background: var(--accent);
+            color: var(--accent-text);
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s var(--spring);
+        }
+
+        button:active { transform: scale(0.96); }
+
+        /* Дашборд */
+        #dashboard {
+            display: none;
+            width: 100%;
+            max-width: 1100px;
+            padding: 40px 24px;
+            animation: scaleIn 0.6s var(--spring) forwards;
+        }
+
+        .header { margin-bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px;}
+        .header h1 { margin: 0; font-size: 2.2rem; font-weight: 700; letter-spacing: -1px; }
+        .header p { margin: 8px 0 0 0; font-size: 1rem; }
+
+        .bento-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .glass-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 28px;
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            cursor: pointer;
+        }
+
+        .glass-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(0,0,0,0.1); }
+
+        .card-title { font-size: 0.95rem; color: var(--text-secondary); font-weight: 500; margin-bottom: 16px; letter-spacing: 0.5px;}
+        .big-number { font-size: 3.5rem; font-weight: 700; line-height: 1; letter-spacing: -2px; margin-bottom: 8px; }
+        
+        .card-error { border-left: 3px solid var(--error); }
+        .card-error .big-number { color: var(--error); }
+        .error-subtext { color: var(--error); font-size: 0.85rem; font-weight: 500;}
+
+        /* Список */
+        .list-container { margin-top: 16px; }
+        .list-title { font-size: 1.1rem; font-weight: 600; margin-bottom: 20px; letter-spacing: 0.5px;}
+        
+        .list-row {
+            background: var(--bg-surface);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 12px;
+            display: flex;
+            flex-direction: row;
+            align-items: center;
+            justify-content: space-between;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            flex-wrap: wrap;
+            gap: 16px;
+            opacity: 0; 
+        }
+
+        .row-info { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 200px;}
+        .row-client { font-weight: 600; font-size: 1.1rem; }
+        .row-details { color: var(--text-secondary); font-size: 0.9rem; }
+        .row-reason { font-size: 0.85rem; color: #f59e0b; margin-top: 4px;}
+        
+        .row-actions { display: flex; align-items: center; gap: 20px; width: 100%; justify-content: space-between; }
+        @media (min-width: 601px) { .row-actions { width: auto; justify-content: flex-end; } }
+
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+        
+        .status-badge.error { background: var(--error-bg); color: var(--error); border: 1px solid rgba(255, 51, 51, 0.2); }
+        .status-badge.success { background: var(--success-bg); color: var(--success); border: 1px solid rgba(76, 175, 80, 0.2); }
+        .status-badge.neutral { background: rgba(150,150,150,0.1); color: var(--text-secondary); }
+
+        .btn-action {
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--text-primary);
+            background: transparent;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: auto;
+        }
+
+        .btn-action:hover { background: var(--text-primary); color: var(--bg-base); }
+        .btn-comment { border-color: #f59e0b; color: #f59e0b; }
+        .btn-comment:hover { background: #f59e0b; color: #fff; }
+
+        .logout-btn {
+            background: transparent; border: 1px solid var(--glass-border);
+            color: var(--text-secondary); padding: 8px 16px; border-radius: 12px;
+            cursor: pointer; font-size: 0.9rem; transition: all 0.2s;
+        }
+        .logout-btn:hover { border-color: var(--text-primary); color: var(--text-primary); }
+
+        /* Модалка */
+        #modalOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        #modalOverlay.active { display: flex; opacity: 1; }
+
+        .modal-content {
+            background: var(--modal-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius);
+            padding: 32px;
+            width: 90%;
+            max-width: 480px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+            transform: scale(0.95) translateY(20px); 
+            opacity: 0;
+            transition: transform 0.4s var(--spring), opacity 0.3s ease;
+        }
+
+        #modalOverlay.active .modal-content { transform: scale(1) translateY(0); opacity: 1; }
+
+        .modal-content h2 { margin: 0 0 8px 0; font-size: 1.3rem; }
+        .modal-content p { margin: 0 0 20px 0; font-size: 0.9rem; }
+        
+        textarea {
+            width: 100%;
+            padding: 16px;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            background: rgba(150, 150, 150, 0.05);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 0.95rem;
+            resize: vertical;
+            min-height: 100px;
+            outline: none;
+            margin-bottom: 20px;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus { border-color: var(--text-secondary); }
+
+        .modal-actions { display: flex; gap: 12px; }
+        .modal-actions button { margin-top: 0; }
+        .btn-cancel { background: transparent; border: 1px solid var(--glass-border); color: var(--text-primary); }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <h1>НОРДВЕСТ</h1>
+        <p>Введите код менеджера для доступа</p>
+        <input type="text" id="managerCode" placeholder="ПВ" maxlength="3" autocomplete="off">
+        <span class="hint">ПВ • МД • КА • ДЕ • ИО • ЮА • КС</span>
+        <button id="btnLogin">Войти</button>
+    </div>
+
+    <div id="dashboard">
+        <div class="header">
+            <div>
+                <h1>Реестр УПД</h1>
+                <p>Менеджер: <span id="displayCode" style="font-weight: 700; color: var(--text-primary);">...</span></p>
+            </div>
+            <button class="logout-btn" id="btnLogout">Сменить пользователя</button>
+        </div>
+
+        <div class="bento-grid">
+            <div class="glass-card" id="filterAll">
+                <div class="card-title">Всего документов</div>
+                <div class="big-number" id="totalDocs">0</div>
+            </div>
+            <div class="glass-card card-error" id="filterOverdue">
+                <div class="card-title">Просрочено</div>
+                <div class="big-number" id="errorDocs">0</div>
+                <span class="error-subtext">Более 30 дней</span>
+            </div>
+            <div class="glass-card" id="filterInProgress">
+                <div class="card-title">В работе</div>
+                <div class="big-number" id="inProgressDocs">0</div>
+            </div>
+        </div>
+        
+        <div class="list-container">
+            <div id="listTitle" class="list-title">Активные документы</div>
+            <div id="recentList"></div>
+        </div>
+    </div>
+
+    <div id="modalOverlay">
+        <div class="modal-content">
+            <h2>Указать причину</h2>
+            <p id="modalDocInfo">Документ № ...</p>
+            <textarea id="reasonInput" placeholder="Например: Ждем подпись от контрагента..."></textarea>
+            <div class="modal-actions">
+                <button class="btn-cancel" id="btnCancelModal">Отмена</button>
+                <button id="btnSaveReason">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="./nordwest-ui.js"></script>
+    <script src="./excel-bridge.js"></script>
+    <script src="./app-excel.js"></script>
+</body>
+</html>
